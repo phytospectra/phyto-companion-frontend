@@ -4,6 +4,7 @@ export type PageId =
   | "network"
   | "elucidation"
   | "pharmacology"
+  | "drug-discovery"
   | "results"
   | "billing"
   | "settings";
