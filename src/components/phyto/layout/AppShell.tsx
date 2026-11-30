@@ -18,6 +18,8 @@ import {
   ChevronDown,
   LogOut,
   FileText,
+  FlaskConical,
+  ExternalLink,
   type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -43,7 +45,12 @@ interface NavItem {
   label: string;
   icon: LucideIcon;
   hint?: string;
+  /** Opens another PhytoSpectra tool in a new tab (its own sign-in applies). */
+  external?: boolean;
 }
+
+/** PhytoSpectra Drug Discovery Engine (target -> plant sources), behind Cloudflare Access. */
+export const DRUG_DISCOVERY_URL = "https://engine.phytospectra.com/";
 
 const NAV_ITEMS: NavItem[] = [
   { id: "upload", href: "/upload", label: "Upload", icon: Upload, hint: "Start a new run" },
@@ -51,6 +58,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: "network", href: "/network", label: "Network", icon: Share2, hint: "MS2 / HSQC / Fused / Bioactivity" },
   { id: "elucidation", href: "/elucidation", label: "Elucidation", icon: ListTree, hint: "Candidates + novel + localisation" },
   { id: "pharmacology", href: "/pharmacology", label: "Pharmacology", icon: Microscope, hint: "Targets + mechanism hypothesis" },
+  { id: "drug-discovery", href: DRUG_DISCOVERY_URL, label: "Drug Discovery", icon: FlaskConical, hint: "Drug Discovery Engine", external: true },
   { id: "results", href: `/results/${DEFAULT_RUN_ID}`, label: "Results", icon: FileText, hint: "Assembled report" },
   { id: "billing", href: "/billing", label: "Billing", icon: Receipt, hint: "Token packs + transactions" },
   { id: "settings", href: "/settings", label: "Settings", icon: Settings, hint: "LLM provider + model version" },
@@ -73,6 +81,28 @@ function activePageFromPath(pathname: string | null): PageId {
     return segment;
   }
   return "upload";
+}
+
+/** Internal routes use next/link; external tools open in a new tab. */
+function NavLink({ item, className, ariaCurrent, children }: {
+  item: NavItem;
+  className: string;
+  ariaCurrent?: "page";
+  children: React.ReactNode;
+}) {
+  if (item.external) {
+    return (
+      <a href={item.href} target="_blank" rel="noopener noreferrer" className={className}
+         aria-label={`${item.label} (opens ${item.hint ?? "another tool"} in a new tab)`}>
+        {children}
+      </a>
+    );
+  }
+  return (
+    <Link href={item.href} aria-current={ariaCurrent} className={className}>
+      {children}
+    </Link>
+  );
 }
 
 interface AppShellProps {
@@ -241,10 +271,10 @@ function Header({ activePage }: { activePage: PageId }) {
           const Icon = item.icon;
           const active = activePage === item.id;
           return (
-            <Link
+            <NavLink
               key={item.id}
-              href={item.href}
-              aria-current={active ? "page" : undefined}
+              item={item}
+              ariaCurrent={active ? "page" : undefined}
               className={cn(
                 "inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium whitespace-nowrap transition-colors",
                 active
@@ -254,7 +284,8 @@ function Header({ activePage }: { activePage: PageId }) {
             >
               <Icon aria-hidden="true" style={{ width: "0.85rem", height: "0.85rem" }} />
               {item.label}
-            </Link>
+              {item.external && <ExternalLink aria-hidden="true" style={{ width: "0.7rem", height: "0.7rem" }} />}
+            </NavLink>
           );
         })}
       </nav>
@@ -273,10 +304,10 @@ function Sidebar({ activePage }: { activePage: PageId }) {
           const Icon = item.icon;
           const active = activePage === item.id;
           return (
-            <Link
+            <NavLink
               key={item.id}
-              href={item.href}
-              aria-current={active ? "page" : undefined}
+              item={item}
+              ariaCurrent={active ? "page" : undefined}
               className={cn(
                 "block w-full text-left rounded-md px-2.5 py-2 transition-colors",
                 active
@@ -291,8 +322,9 @@ function Sidebar({ activePage }: { activePage: PageId }) {
                   className={active ? undefined : "text-muted-foreground"}
                 />
                 <div className="min-w-0">
-                  <div className="text-sm font-medium truncate">
+                  <div className="text-sm font-medium truncate flex items-center gap-1">
                     {item.label}
+                    {item.external && <ExternalLink aria-hidden="true" style={{ width: "0.75rem", height: "0.75rem" }} />}
                   </div>
                   {item.hint && (
                     <div
@@ -308,7 +340,7 @@ function Sidebar({ activePage }: { activePage: PageId }) {
                   )}
                 </div>
               </div>
-            </Link>
+            </NavLink>
           );
         })}
       </nav>
